@@ -1,3 +1,6 @@
 # Windows'ta da satır sonları LF kalsın; PDF'ler ikili dosyadır.
 * text=auto eol=lf
 *.pdf binary
+# Windows toplu iş dosyaları CRLF ister; LF ile etiketler ve goto bozulabilir.
+# Dönüştürme kapalı: dosya depoda da CRLF durur, böylece ZIP olarak indirildiğinde de bozulmaz.
+*.cmd -text

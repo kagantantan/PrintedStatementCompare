@@ -25,6 +25,8 @@ npm start
 
 Tarayıcıda http://127.0.0.1:8790 adresini açın.
 
+Windows'ta aynı işi `Baslat.cmd` tek başına yapar (çift tıklayın ya da komut satırından çalıştırın): Node sürümünü denetler, gerekirse `npm install` yapar, derler ve uygulamayı açar. Güncelleme çektikten sonra bağımlılıklar değiştiyse `npm install`'ı elle çalıştırın; başlatıcı yalnızca `node_modules` hiç yokken kurar.
+
 Kurum iç deposu kullanıyorsanız `npm install`'dan önce depoyu tanıtın:
 
 ```bash

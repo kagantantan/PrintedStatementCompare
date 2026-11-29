@@ -40,3 +40,19 @@ jobs:
         run: npm run build
       - name: Duman testi (uygulamayı açar, örnekleri karşılaştırır)
         run: npm run duman
+
+  # Windows'ta çift tıkla başlatıcı: temiz bir kopyada kurulumu ve derlemeyi kendisi yapabiliyor mu?
+  windows-baslatici:
+    name: windows-latest · Baslat.cmd
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Baslat.cmd hazirla (kurar ve derler, uygulamayı açmaz)
+        shell: cmd
+        run: call Baslat.cmd hazirla
+      - name: Başlatıcının hazırladığı kurulumla duman testi
+        run: npm run duman

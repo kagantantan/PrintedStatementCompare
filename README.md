@@ -19,6 +19,18 @@ npm start
 
 Sonra http://127.0.0.1:8790 adresini açın. Elinizde dosya yoksa giriş ekranındaki "Dönüşüm örneği" ve "Şablon örneği" uydurma ekstreleri yükler.
 
+### Windows'ta
+
+1. [Node.js](https://nodejs.org) 22.13 ya da daha yenisini kurun (LTS sürümü yeter).
+2. Projeyi indirin: GitHub sayfasında **Code → Download ZIP**, sonra ZIP'i bir klasöre açın (ya da `git clone`).
+3. Klasördeki **`Baslat.cmd`** dosyasına çift tıklayın.
+
+`Baslat.cmd` Node sürümünü denetler, ilk açılışta bağımlılıkları kurar, arayüzü derler, uygulamayı açar ve tarayıcıyı başlatır. Sonraki açılışlarda yine aynı dosyaya çift tıklamak yeter. Uygulamayı kapatmak için açılan siyah pencereyi kapatın.
+
+- İlk açılışta kurulum için internete ya da kurumun npm paket deposuna erişim gerekir.
+- Windows, internetten indirilen `.cmd` dosyası için güvenlik uyarısı gösterebilir ("Windows kişisel bilgisayarınızı korudu"): **Ek bilgi → Yine de çalıştır**.
+- Komut satırını tercih ederseniz yukarıdaki üç `npm` komutu Windows'ta da aynen çalışır.
+
 LLM tanımlamadan da çalışır: farkları makine bulur, yalnızca yorum ve gruplama olmaz.
 
 Projeyi geliştirecek ya da kurum LLM'ine bağlayacak yazılımcı için adım adım not: [YAZILIMCI.md](YAZILIMCI.md).
@@ -177,7 +189,7 @@ Tek bir ölçüm yapıldı: bu depodaki örnek ekstreler, `qwen3:8b` (Ollama, di
 - **Hazır bir toplu çalıştırma aracı yok.** Arayüzde bir seferde bir çift karşılaştırılır; çok sayıda çift için servis API'sini çağıran bir betik yazmak gerekir.
 - **Servis modu sade tutuldu:** TLS yok (vekil gerekir), işler bellekte durur (yeniden başlatınca kaybolur), tek bir ortak LLM ayarı vardır, istek hızı sınırı yoktur.
 - En fazla 200 sayfa, dosya başına 40 MB.
-- Windows'ta yalnızca otomatik denetimle sınandı (kurulum, testler, derleme, sunucunun açılışı, servis API'si); ekran bir Windows tarayıcısında elle denenmedi.
+- Windows'ta yalnızca otomatik denetimle sınandı (kurulum, testler, derleme, sunucunun açılışı, servis API'si, `Baslat.cmd`'nin kurulum ve derleme adımları). Ekran bir Windows tarayıcısında ve `Baslat.cmd`'nin tarayıcıyı açan son adımı elle denenmedi.
 
 ## Sorun giderme
 
@@ -199,6 +211,8 @@ Tek bir ölçüm yapıldı: bu depodaki örnek ekstreler, `qwen3:8b` (Ollama, di
 | `403: Arayüz ve ayarlar yalnızca sunucunun çalıştığı bilgisayardan açılır` | Arayüze ağdan girilmeye çalışıldı. Başka uygulamalar `/api/v1` uçlarını kullanır. |
 | `Sunucu ... adresini dinleyecek ama servis anahtarı tanımlı değil` | Anahtarsız ağa açılmaz. Anahtar tanımlayın ya da `--dinle` seçeneğini kaldırın. |
 | Uyarı: `Görüntü farkı hesaplanamadı` | Sunucuda çizim kütüphanesi (`@napi-rs/canvas`) kurulamamış; `npm install` çıktısına bakın. Metin farkları yine çıkar. |
+| `Baslat.cmd`: `Node.js bulunamadı` ya da `eski` | Node.js 22.13+ kurun; kurduktan sonra `Baslat.cmd`'yi yeniden açın (açık komut pencereleri yeni kurulumu görmez). |
+| `Baslat.cmd`: `Kurulum başarısız oldu` | Paket deposuna erişim yok. Kurum deposunu tanıtın: `npm config set registry <depo adresi>` |
 | `Port 8790 kullanımda` | Uygulama zaten açık ya da port dolu: `npm start -- --port 9000` |
 | Sayfada "Arayüz derlenmemiş" yazıyor | `npm run build` çalıştırın. |
 
@@ -216,7 +230,7 @@ Tek bir ölçüm yapıldı: bu depodaki örnek ekstreler, `qwen3:8b` (Ollama, di
 
 Bir değişikliği bitmiş saymadan önce: `npm run typecheck && npm test && npm run build`.
 
-Her gönderimde aynı denetimler ve duman testi GitHub'da Windows (Node 22 ve 24), Linux ve macOS üzerinde otomatik koşar (`.github/workflows/denetim.yml`). Bu, kurulumun ve sunucunun o işletim sistemlerinde çalıştığını gösterir; tarayıcıdaki ekranı sınamaz.
+Her gönderimde aynı denetimler ve duman testi GitHub'da Windows (Node 22 ve 24), Linux ve macOS üzerinde otomatik koşar; ayrıca `Baslat.cmd` temiz bir Windows kopyasında denenir (`.github/workflows/denetim.yml`). Bu, kurulumun ve sunucunun o işletim sistemlerinde çalıştığını gösterir; tarayıcıdaki ekranı sınamaz.
 
 | Yol | Ne |
 |---|---|
