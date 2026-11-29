@@ -56,3 +56,22 @@ jobs:
         run: call Baslat.cmd hazirla
       - name: Başlatıcının hazırladığı kurulumla duman testi
         run: npm run duman
+      # ZIP açılmadan içinden çalıştırılınca Windows yalnızca Baslat.cmd'yi geçici klasöre çıkarır.
+      # Başlatıcı bunu fark edip hata koduyla durmalı; npm hatalarını yutup devam etmemeli.
+      - name: Baslat.cmd proje dosyaları yokken hata koduyla durur
+        shell: cmd
+        run: |
+          mkdir "%RUNNER_TEMP%\yalniz-baslatici"
+          copy Baslat.cmd "%RUNNER_TEMP%\yalniz-baslatici\" >nul
+          call "%RUNNER_TEMP%\yalniz-baslatici\Baslat.cmd" hazirla
+          if "%errorlevel%"=="0" exit /b 1
+          echo Beklenen sonuc: baslatici hata koduyla durdu.
+          exit /b 0
+      # Kurum bilgisayarlarında Masaüstü ve Belgeler çoğu zaman ağ paylaşımındadır (\\sunucu\...).
+      # cmd ağ yolunu geçerli klasör yapamaz; başlatıcı oradan da çalışabilmeli.
+      - name: Baslat.cmd ağ yolundan (UNC) çalışır
+        shell: cmd
+        run: |
+          set "AGYOLU=\\localhost\%CD:~0,1%$%CD:~2%"
+          echo Ag yolu: %AGYOLU%
+          call "%AGYOLU%\Baslat.cmd" hazirla

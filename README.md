@@ -22,11 +22,13 @@ Sonra http://127.0.0.1:8790 adresini açın. Elinizde dosya yoksa giriş ekranı
 ### Windows'ta
 
 1. [Node.js](https://nodejs.org) 22.13 ya da daha yenisini kurun (LTS sürümü yeter).
-2. Projeyi indirin: GitHub sayfasında **Code → Download ZIP**, sonra ZIP'i bir klasöre açın (ya da `git clone`).
-3. Klasördeki **`Baslat.cmd`** dosyasına çift tıklayın.
+2. Projeyi indirin: GitHub sayfasında **Code → Download ZIP**.
+3. **ZIP'i yerel diske açın:** dosyaya sağ tıklayıp **Tümünü ayıkla** deyin ve hedef olarak yerel bir klasör seçin (ör. `C:\ekstre`). Kurum bilgisayarlarında Masaüstü ve Belgeler çoğu zaman ağ paylaşımındadır; oradan da çalışır ama kurulum çok yavaşlar. ZIP'in içine girip oradan çalıştırmayın; Windows o zaman yalnızca tıkladığınız dosyayı geçici bir klasöre çıkarır ve uygulama dosyalarını bulamaz.
+4. Çıkan klasördeki **`Baslat.cmd`** dosyasına çift tıklayın.
 
 `Baslat.cmd` Node sürümünü denetler, ilk açılışta bağımlılıkları kurar, arayüzü derler, uygulamayı açar ve tarayıcıyı başlatır. Sonraki açılışlarda yine aynı dosyaya çift tıklamak yeter. Uygulamayı kapatmak için açılan siyah pencereyi kapatın.
 
+- **Kurum bilgisayarında** yazılım kurmak ve internetten paket indirmek çoğu zaman BT onayına bağlıdır. Node.js'i, npm paketlerini ve bu uygulamayı kurmadan önce kurumunuzun kurallarına bakın; onay gerekiyorsa alın.
 - İlk açılışta kurulum için internete ya da kurumun npm paket deposuna erişim gerekir.
 - Windows, internetten indirilen `.cmd` dosyası için güvenlik uyarısı gösterebilir ("Windows kişisel bilgisayarınızı korudu"): **Ek bilgi → Yine de çalıştır**.
 - Komut satırını tercih ederseniz yukarıdaki üç `npm` komutu Windows'ta da aynen çalışır.
@@ -211,6 +213,8 @@ Tek bir ölçüm yapıldı: bu depodaki örnek ekstreler, `qwen3:8b` (Ollama, di
 | `403: Arayüz ve ayarlar yalnızca sunucunun çalıştığı bilgisayardan açılır` | Arayüze ağdan girilmeye çalışıldı. Başka uygulamalar `/api/v1` uçlarını kullanır. |
 | `Sunucu ... adresini dinleyecek ama servis anahtarı tanımlı değil` | Anahtarsız ağa açılmaz. Anahtar tanımlayın ya da `--dinle` seçeneğini kaldırın. |
 | Uyarı: `Görüntü farkı hesaplanamadı` | Sunucuda çizim kütüphanesi (`@napi-rs/canvas`) kurulamamış; `npm install` çıktısına bakın. Metin farkları yine çıkar. |
+| `Baslat.cmd`: `Proje dosyaları bu dosyanın yanında değil`; ya da `npm error enoent Could not read package.json` ve yolda `Temp\..._PrintedStatementCompare-main.zip...` | `Baslat.cmd` ZIP açılmadan içinden çalıştırılmış. ZIP'e sağ tıklayıp **Tümünü ayıkla** deyin, çıkan klasördeki `Baslat.cmd`'yi çalıştırın. |
+| `npm error ... path C:\Windows\package.json` ya da `EPERM ... C:\Windows\package-lock.json` | Proje bir ağ klasöründe (`\\sunucu\...`) ve başlatıcının eski sürümü kullanılıyor: Windows komut satırı ağ yolunu geçerli klasör yapamadığı için `C:\Windows`'ta kalmış. Güncel `Baslat.cmd` bunu çözer; ayrıca ZIP'i yerel diske (ör. `C:\ekstre`) çıkarmak kurulumu hızlandırır. |
 | `Baslat.cmd`: `Node.js bulunamadı` ya da `eski` | Node.js 22.13+ kurun; kurduktan sonra `Baslat.cmd`'yi yeniden açın (açık komut pencereleri yeni kurulumu görmez). |
 | `Baslat.cmd`: `Kurulum başarısız oldu` | Paket deposuna erişim yok. Kurum deposunu tanıtın: `npm config set registry <depo adresi>` |
 | `Port 8790 kullanımda` | Uygulama zaten açık ya da port dolu: `npm start -- --port 9000` |
