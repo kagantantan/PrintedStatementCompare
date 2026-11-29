@@ -7,9 +7,24 @@ $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot\..").Path
 $port = 8795
 $kalan = 0
+# Kalan denetimler ve beklenmeyen hatalar GitHub'da not olarak da gorunur (gunluk acilmadan okunabilsin diye).
+function Not-Yaz([string]$duzey, [string]$metin) {
+    $tek = ($metin -replace "`r", '' -replace "`n", '%0A')
+    if ($tek.Length -gt 1500) { $tek = $tek.Substring(0, 1500) }
+    Write-Host "::$duzey title=Paket testi::$tek"
+}
 function Denet([string]$ad, [bool]$tamam, [string]$ayrinti = '') {
-    if (-not $tamam) { $script:kalan++ }
+    if (-not $tamam) { $script:kalan++; Not-Yaz 'error' "KALDI: $ad $ayrinti" }
     Write-Host ("[{0}] {1} {2}" -f $(if ($tamam) { 'OK' } else { 'XX' }), $ad, $ayrinti)
+}
+function Gunluk-Not() {
+    $yol = Join-Path $script:uyg 'baslat.log'
+    if (Test-Path $yol) { Not-Yaz 'notice' ("baslat.log: " + ((Get-Content $yol | Select-Object -First 30) -join "`n")) }
+}
+trap {
+    Not-Yaz 'error' "Beklenmeyen hata ($($_.InvocationInfo.ScriptLineNumber). satir): $_"
+    Gunluk-Not
+    exit 1
 }
 
 # --- Paketi ac: kullanici klasorlerinde bosluk ve Turkce harf olabilir
@@ -68,12 +83,20 @@ try {
         Denet 'Port doluyken uyari' ($cikti -match 'portu kullanimda') (($cikti -split "`n" | Where-Object { $_ -match 'HATA' }) -join ' ').Trim()
     }
 } finally {
-    if ($surec -and -not $surec.HasExited) { taskkill /T /F /PID $surec.Id | Out-Null }
-    Start-Sleep -Seconds 1
+    if ($surec -and -not $surec.HasExited) { taskkill /T /F /PID $surec.Id 2>&1 | Out-Null }
+    # Port bosalana ve node.exe birakilana kadar bekle (en cok 20 sn).
+    for ($b = 0; $b -lt 20; $b++) {
+        Start-Sleep -Seconds 1
+        if (-not (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)) { break }
+    }
 }
+if (-not $hazir) { Gunluk-Not }
 
 # --- Paket eksik acilmissa (node klasoru yok) anlasilir mesaj
-Rename-Item "$uyg\node" 'node.yedek'
+for ($b = 0; $b -lt 20; $b++) {
+    try { Rename-Item "$uyg\node" 'node.yedek'; break } catch { Start-Sleep -Seconds 1 }
+}
+Denet 'Uygulama kapandi (node klasoru serbest)' (Test-Path "$uyg\node.yedek")
 $cikti = Bat-Calistir ''
 Denet 'Paket eksikse uyari' ($cikti -match 'Paket eksik') (($cikti -split "`n" | Where-Object { $_ -match 'HATA' }) -join ' ').Trim()
 Rename-Item "$uyg\node.yedek" 'node'
@@ -81,5 +104,5 @@ $env:PATH = $eskiPath
 
 Write-Host ''
 if (Test-Path "$uyg\baslat.log") { Write-Host '--- baslat.log'; Get-Content "$uyg\baslat.log" | Select-Object -First 25 | Write-Host; Copy-Item "$uyg\baslat.log" "$repo\baslat.log" -Force }
-if ($kalan -gt 0) { Write-Host "$kalan denetim KALDI."; exit 1 }
+if ($kalan -gt 0) { Gunluk-Not; Write-Host "$kalan denetim KALDI."; exit 1 }
 Write-Host 'Paket testi gecti.'
