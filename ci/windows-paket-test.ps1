@@ -106,3 +106,5 @@ Write-Host ''
 if (Test-Path "$uyg\baslat.log") { Write-Host '--- baslat.log'; Get-Content "$uyg\baslat.log" | Select-Object -First 25 | Write-Host; Copy-Item "$uyg\baslat.log" "$repo\baslat.log" -Force }
 if ($kalan -gt 0) { Gunluk-Not; Write-Host "$kalan denetim KALDI."; exit 1 }
 Write-Host 'Paket testi gecti.'
+# Acik cikis kodu: yoksa GitHub, son calisan komutun kodunu (yukaridaki bilerek hata veren deneme: 1) adimin sonucu sayar.
+exit 0
