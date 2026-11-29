@@ -1,0 +1,43 @@
+﻿Ekstre Karşılaştır - Windows paketi
+===================================
+
+GEREKEN
+  Hiçbir kurulum gerekmez. Node paketin içindeki "node" klasöründe gelir;
+  bilgisayarda Node, npm, yönetici yetkisi ya da internet erişimi gerekmez.
+  Klasörü başka yere taşırsanız "node" ve "uygulama" klasörlerini de birlikte taşıyın.
+
+  Kurum bilgisayarında: internetten indirilen bir uygulamayı çalıştırmak kurumunuzun
+  kurallarına tabidir. Emin değilseniz önce BT ya da bilgi güvenliği ekibine sorun.
+
+ÇALIŞTIRMA
+  1. Zip dosyasına sağ tıklayıp "Tümünü ayıkla" deyin. Zip'in içinden çalıştırmayın.
+  2. Çıkan klasördeki Baslat.bat dosyasına çift tıklayın.
+  Tarayıcı kendiliğinden açılır: http://127.0.0.1:8790/
+  Başka port için komut satırından:  Baslat.bat 9000
+  Kapatmak için siyah pencerede Ctrl+C ya da pencereyi kapatın.
+
+  Windows "Windows kişisel bilgisayarınızı korudu" uyarısı gösterirse:
+  Ek bilgi -> Yine de çalıştır.
+
+İLK DENEME
+  Giriş ekranında "Dönüşüm örneği"ne, sonra "Karşılaştır"a tıklayın.
+  Birkaç saniyede "Ekstreler eşdeğer değil: 4 kritik fark var." yazmalı.
+  Bu adım LLM gerektirmez. Örnek ekstreler uydurmadır.
+
+KURUM LLM'İ
+  Sağ üstteki Ayarlar'dan servis adresi, model ve anahtar girilir.
+  Tanımlanmazsa uygulama yine çalışır; farkları makine bulur, yalnızca yorum olmaz.
+  Kurum içi HTTPS sertifikaları Windows sertifika deposundan okunur; ayrıca ayar gerekmez.
+
+VERİ
+  Dosyalar bu bilgisayarda işlenir, diske yazılmaz. Uygulama yalnızca bu bilgisayarı
+  (127.0.0.1) dinler. Dışarıya giden tek şey, Ayarlar'da tanımladığınız LLM'e gönderilen
+  fark metinleridir.
+  Ayarlar şurada durur: %USERPROFILE%\.ekstre-karsilastir
+
+PAKETİN İÇİNDEKİLER
+  Baslat.bat    başlatıcı
+  node\         Node.js çalışma zamanı (node.exe ve lisansı)
+  uygulama\     uygulamanın kaynak kodu, derlenmiş arayüz, bağımlılıklar, örnek ekstreler
+
+Kaynak kod, ayrıntılı belge ve sorun giderme: paketteki uygulama\README.md

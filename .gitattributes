@@ -4,3 +4,5 @@
 # Windows toplu iş dosyaları CRLF ister; LF ile etiketler ve goto bozulabilir.
 # Dönüştürme kapalı: dosya depoda da CRLF durur, böylece ZIP olarak indirildiğinde de bozulmaz.
 *.cmd -text
+*.bat -text
+dagitim/BENIOKU.txt -text

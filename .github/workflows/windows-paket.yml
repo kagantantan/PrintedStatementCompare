@@ -1,0 +1,48 @@
+# Kurulumsuz Windows paketini üretir, Windows'ta uçtan uca dener ve saklar.
+# Sürüm etiketi (v*) gönderildiğinde paketi GitHub sürümüne (Releases) de ekler.
+name: Windows paketi
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  paket:
+    name: windows-latest · paket
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Paketle (paketle.bat)
+        shell: cmd
+        run: call paketle.bat
+      - name: Paketi Windows'ta uçtan uca dene
+        shell: pwsh
+        run: ./ci/windows-paket-test.ps1
+      - name: Paketi ve günlüğü sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ekstre-karsilastir-windows
+          path: |
+            dist/ekstre-karsilastir-windows.zip
+            baslat.log
+          if-no-files-found: ignore
+      - name: Sürüme ekle
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $etiket = "${{ github.ref_name }}"
+          $dosya = "dist/ekstre-karsilastir-windows-$($etiket.TrimStart('v')).zip"
+          Copy-Item dist/ekstre-karsilastir-windows.zip $dosya
+          gh release create $etiket $dosya --title "Ekstre Karşılaştır $($etiket.TrimStart('v')) (Windows)" --notes "Kurulumsuz Windows paketi: zip'i yerel diske açın, Baslat.bat dosyasına çift tıklayın. Ayrıntı pakette BENIOKU.txt içinde."

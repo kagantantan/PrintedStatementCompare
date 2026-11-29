@@ -4,3 +4,6 @@ arayuz/dist/
 .DS_Store
 # Gerçek ekstreler buraya konursa repoya girmesin
 gercek/
+# Windows paketi çıktısı
+/dist/
+baslat.log

@@ -27,6 +27,15 @@ Tarayıcıda http://127.0.0.1:8790 adresini açın.
 
 Windows'ta aynı işi `Baslat.cmd` tek başına yapar (çift tıklayın ya da komut satırından çalıştırın): Node sürümünü denetler, gerekirse `npm install` yapar, derler ve uygulamayı açar. Güncelleme çektikten sonra bağımlılıklar değiştiyse `npm install`'ı elle çalıştırın; başlatıcı yalnızca `node_modules` hiç yokken kurar.
 
+**İki ayrı Windows başlatıcısı var; karıştırmayın:**
+
+| Dosya | Kimin için | Ne ister |
+|---|---|---|
+| `Baslat.cmd` (depo kökü) | Kaynak koddan çalıştıran yazılımcı | Node 22.13+ ve npm deposu erişimi; `npm install` yapar |
+| `Baslat.bat` (kurulumsuz paketin içinde; kaynağı `dagitim/`) | Uygulamayı yalnızca kullanacak kişi | Hiçbir şey; Node pakette gelir |
+
+Kurulumsuz paketi `paketle.bat` üretir (Windows'ta): bağımlılıkları geliştirme araçları olmadan kurar, o makinedeki `node.exe`'yi ekler ve zip'ler. Paket Windows'a özgü ikili dosyalar içerdiği için Windows'ta üretilir; GitHub'daki `Windows paketi` iş akışı her gönderimde üretip `ci/windows-paket-test.ps1` ile dener. Sürüm yayımlamak için `package.json`'daki sürümü artırıp `v<sürüm>` etiketi gönderin; iş akışı zip'i Releases'a ekler.
+
 Kurum iç deposu kullanıyorsanız `npm install`'dan önce depoyu tanıtın:
 
 ```bash

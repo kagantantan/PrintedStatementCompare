@@ -19,7 +19,26 @@ npm start
 
 Sonra http://127.0.0.1:8790 adresini açın. Elinizde dosya yoksa giriş ekranındaki "Dönüşüm örneği" ve "Şablon örneği" uydurma ekstreleri yükler.
 
-### Windows'ta
+### Windows'ta: kurulumsuz paket
+
+Node kurmadan ve internetten paket indirmeden çalışan hazır bir paket vardır. GitHub'ın Windows makinesi her sürümde paketi üretir, açıp dener ve yayımlar.
+
+1. Deponun **Releases** sayfasından `ekstre-karsilastir-windows-<sürüm>.zip` dosyasını indirin.
+2. Zip'e sağ tıklayıp **Tümünü ayıkla** deyin (zip'in içinden çalıştırmayın).
+3. Çıkan klasördeki **`Baslat.bat`** dosyasına çift tıklayın. Tarayıcı kendiliğinden açılır.
+
+| Pakette | Ne |
+|---|---|
+| `Baslat.bat` | Başlatıcı. Başka port için: `Baslat.bat 9000` |
+| `node\` | Node.js çalışma zamanı; bilgisayarda Node gerekmez |
+| `uygulama\` | Kaynak kod, derlenmiş arayüz, çalışma zamanı bağımlılıkları, örnek ekstreler |
+| `BENIOKU.txt` | Kısa kullanım notu |
+
+- Kurum içi HTTPS sertifikaları Windows sertifika deposundan okunur; kurum LLM'i için ayrıca sertifika ayarı gerekmez.
+- **Kurum bilgisayarında** internetten indirilen bir uygulamayı çalıştırmak kurumunuzun kurallarına tabidir; emin değilseniz BT ya da bilgi güvenliği ekibine sorun.
+- Paketi kendiniz üretmek için Windows'ta `paketle.bat` çalıştırın (Node 22.13+ ve npm deposu erişimi ister); çıktı `dist\ekstre-karsilastir-windows.zip` olur.
+
+### Windows'ta: kaynak koddan
 
 1. [Node.js](https://nodejs.org) 22.13 ya da daha yenisini kurun (LTS sürümü yeter).
 2. Projeyi indirin: GitHub sayfasında **Code → Download ZIP**.
@@ -191,7 +210,7 @@ Tek bir ölçüm yapıldı: bu depodaki örnek ekstreler, `qwen3:8b` (Ollama, di
 - **Hazır bir toplu çalıştırma aracı yok.** Arayüzde bir seferde bir çift karşılaştırılır; çok sayıda çift için servis API'sini çağıran bir betik yazmak gerekir.
 - **Servis modu sade tutuldu:** TLS yok (vekil gerekir), işler bellekte durur (yeniden başlatınca kaybolur), tek bir ortak LLM ayarı vardır, istek hızı sınırı yoktur.
 - En fazla 200 sayfa, dosya başına 40 MB.
-- Windows'ta yalnızca otomatik denetimle sınandı (kurulum, testler, derleme, sunucunun açılışı, servis API'si, `Baslat.cmd`'nin kurulum ve derleme adımları). Ekran bir Windows tarayıcısında ve `Baslat.cmd`'nin tarayıcıyı açan son adımı elle denenmedi.
+- Windows'ta yalnızca otomatik denetimle sınandı: kurulum, testler, derleme, sunucunun açılışı, servis API'si, `Baslat.cmd` ve kurulumsuz paketin Node'suz bir ortamda açılıp karşılaştırma yapması. Ekran bir Windows tarayıcısında ve başlatıcıların tarayıcıyı açan son adımı elle denenmedi.
 
 ## Sorun giderme
 
@@ -213,6 +232,8 @@ Tek bir ölçüm yapıldı: bu depodaki örnek ekstreler, `qwen3:8b` (Ollama, di
 | `403: Arayüz ve ayarlar yalnızca sunucunun çalıştığı bilgisayardan açılır` | Arayüze ağdan girilmeye çalışıldı. Başka uygulamalar `/api/v1` uçlarını kullanır. |
 | `Sunucu ... adresini dinleyecek ama servis anahtarı tanımlı değil` | Anahtarsız ağa açılmaz. Anahtar tanımlayın ya da `--dinle` seçeneğini kaldırın. |
 | Uyarı: `Görüntü farkı hesaplanamadı` | Sunucuda çizim kütüphanesi (`@napi-rs/canvas`) kurulamamış; `npm install` çıktısına bakın. Metin farkları yine çıkar. |
+| `Baslat.bat`: `Paket eksik` | Kurulumsuz paket zip açılmadan içinden çalıştırılmış ya da `node` / `uygulama` klasörü taşınmamış. Zip'i **Tümünü ayıkla** ile açın. |
+| `Baslat.bat`: `Paketteki Node calistirilamadi` | Güvenlik yazılımı `node.exe`'yi engelliyor olabilir. BT ekibine danışın. |
 | `Baslat.cmd`: `Proje dosyaları bu dosyanın yanında değil`; ya da `npm error enoent Could not read package.json` ve yolda `Temp\..._PrintedStatementCompare-main.zip...` | `Baslat.cmd` ZIP açılmadan içinden çalıştırılmış. ZIP'e sağ tıklayıp **Tümünü ayıkla** deyin, çıkan klasördeki `Baslat.cmd`'yi çalıştırın. |
 | `npm error ... path C:\Windows\package.json` ya da `EPERM ... C:\Windows\package-lock.json` | Proje bir ağ klasöründe (`\\sunucu\...`) ve başlatıcının eski sürümü kullanılıyor: Windows komut satırı ağ yolunu geçerli klasör yapamadığı için `C:\Windows`'ta kalmış. Güncel `Baslat.cmd` bunu çözer; ayrıca ZIP'i yerel diske (ör. `C:\ekstre`) çıkarmak kurulumu hızlandırır. |
 | `Baslat.cmd`: `Node.js bulunamadı` ya da `eski` | Node.js 22.13+ kurun; kurduktan sonra `Baslat.cmd`'yi yeniden açın (açık komut pencereleri yeni kurulumu görmez). |
@@ -231,10 +252,11 @@ Tek bir ölçüm yapıldı: bu depodaki örnek ekstreler, `qwen3:8b` (Ollama, di
 | `npm run typecheck` | Sunucu ve arayüz |
 | `npm run duman` | Uygulamayı gerçekten açar, örnek ekstreleri LLM'siz karşılaştırır (önce `npm run build`) |
 | `npm run ornek` | `ornekler/` altındaki uydurma ekstre PDF'lerini yeniden üretir |
+| `paketle.bat` (Windows) | Kurulumsuz Windows paketini üretir: `dist\ekstre-karsilastir-windows.zip` |
 
 Bir değişikliği bitmiş saymadan önce: `npm run typecheck && npm test && npm run build`.
 
-Her gönderimde aynı denetimler ve duman testi GitHub'da Windows (Node 22 ve 24), Linux ve macOS üzerinde otomatik koşar; ayrıca `Baslat.cmd` temiz bir Windows kopyasında denenir (`.github/workflows/denetim.yml`). Bu, kurulumun ve sunucunun o işletim sistemlerinde çalıştığını gösterir; tarayıcıdaki ekranı sınamaz.
+Her gönderimde aynı denetimler ve duman testi GitHub'da Windows (Node 22 ve 24), Linux ve macOS üzerinde otomatik koşar ve `Baslat.cmd` temiz bir Windows kopyasında denenir (`.github/workflows/denetim.yml`). Kurulumsuz paket de her gönderimde üretilip Node'suz bir ortamda uçtan uca sınanır (`.github/workflows/windows-paket.yml`). Bu, kurulumun ve sunucunun o işletim sistemlerinde çalıştığını gösterir; tarayıcıdaki ekranı sınamaz.
 
 | Yol | Ne |
 |---|---|
