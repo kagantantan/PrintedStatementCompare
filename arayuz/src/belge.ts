@@ -3,7 +3,7 @@
 import * as pdfjs from "pdfjs-dist";
 import isciUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { bolgeleriBul, hucreFarki, OLCEK } from "../../sunucu/src/gorsel-fark";
-import type { DosyaGirdisi, GorselBolge, SayfaBilgisi } from "../../sunucu/src/tipler";
+import type { DosyaGirdisi, GorselBolge, SayfaBilgisi, YokSayBolgesi } from "../../sunucu/src/tipler";
 
 pdfjs.GlobalWorkerOptions.workerSrc = isciUrl;
 
@@ -123,7 +123,7 @@ export interface SayfaFarki {
 }
 
 /** İki sayfayı karşılaştırır. Hesabın kendisi sunucuyla ortaktır (gorsel-fark.ts); burada yalnızca tuval ve boyama var. */
-export function sayfalariKarsilastir(a: HTMLCanvasElement, bHam: HTMLCanvasElement, no: number): SayfaFarki {
+export function sayfalariKarsilastir(a: HTMLCanvasElement, bHam: HTMLCanvasElement, no: number, yokSay: YokSayBolgesi[] = []): SayfaFarki {
   // B'nin boyutu farklıysa A'nın boyutuna getirilir.
   let b = bHam;
   if (b.width !== a.width || b.height !== a.height) {
@@ -134,7 +134,7 @@ export function sayfalariKarsilastir(a: HTMLCanvasElement, bHam: HTMLCanvasEleme
   const boy = a.height;
   const pa = a.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, en, boy).data;
   const pb = b.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, en, boy).data;
-  const h = hucreFarki(pa, pb, en, boy);
+  const h = hucreFarki(pa, pb, en, boy, yokSay, no);
   if (!h.farkli) return { no, bolgeler: [], katman: null, oran: 0 };
 
   const katman = tuval(h.sutun, h.satir);
@@ -152,13 +152,13 @@ export function sayfalariKarsilastir(a: HTMLCanvasElement, bHam: HTMLCanvasEleme
 }
 
 /** İki belgenin ortak sayfalarını karşılaştırır. */
-export async function gorselFark(a: YukluBelge, b: YukluBelge, ilerleme: (sayfa: number, toplam: number) => void): Promise<SayfaFarki[]> {
+export async function gorselFark(a: YukluBelge, b: YukluBelge, ilerleme: (sayfa: number, toplam: number) => void, yokSay: YokSayBolgesi[] = []): Promise<SayfaFarki[]> {
   const toplam = Math.min(a.sayfalar.length, b.sayfalar.length);
   const sonuc: SayfaFarki[] = [];
   for (let no = 1; no <= toplam; no++) {
     ilerleme(no, toplam);
     const [ta, tb] = await Promise.all([a.ciz(no, OLCEK), b.ciz(no, OLCEK)]);
-    sonuc.push(sayfalariKarsilastir(ta, tb, no));
+    sonuc.push(sayfalariKarsilastir(ta, tb, no, yokSay));
     // Arayüz donmasın: her sayfadan sonra tarayıcıya nefes aldır.
     await new Promise((tamam) => setTimeout(tamam));
   }

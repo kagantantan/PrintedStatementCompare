@@ -9,11 +9,12 @@
 //   - Hüküm LLM'in sözünden değil, bulgulardan kuralla hesaplanır.
 import { gorselBolgeler } from "./ciz.js";
 import { farkBul, tarafAdlari } from "./fark.js";
+import { yokSayiliyor } from "./gorsel-fark.js";
 import { istemKur } from "./istem.js";
 import { jsonAyikla, sohbet, type Mesaj } from "./llm.js";
 import { kisalt } from "./metin.js";
 import { pdfOku } from "./pdf.js";
-import type { Ayar, Belge, Bulgu, DosyaGirdisi, Fark, Hukum, KarsilastirIstegi, Kategori, LlmKullanimi, Mod, Onem, Rapor } from "./tipler.js";
+import type { Ayar, Belge, Bulgu, DosyaGirdisi, Fark, Hukum, KarsilastirIstegi, Kategori, LlmKullanimi, Mod, Onem, Rapor, YokSayBolgesi } from "./tipler.js";
 
 export class IstekHatasi extends Error {}
 
@@ -34,10 +35,37 @@ async function belgeOku(girdi: DosyaGirdisi, taraf: string): Promise<Belge> {
   return { ad: girdi.ad, sayfalar, parcalar: [] };
 }
 
+const AZAMI_YOK_SAY = 50;
+
+/** İstekteki yok sayılacak bölgeleri doğrular; bozuk olanı sessizce atmaz, hata verir. */
+export function yokSayDogrula(ham: unknown): YokSayBolgesi[] {
+  if (ham === undefined || ham === null) return [];
+  if (!Array.isArray(ham)) throw new IstekHatasi("yok_say bir dizi olmalı.");
+  if (ham.length > AZAMI_YOK_SAY) throw new IstekHatasi(`En fazla ${AZAMI_YOK_SAY} bölge yok sayılabilir.`);
+  return ham.map((oge, i) => {
+    const b = (oge ?? {}) as Record<string, unknown>;
+    const sayi = (alan: string) => Number(b[alan]);
+    const bolge = { sayfa: sayi("sayfa"), x: sayi("x"), y: sayi("y"), en: sayi("en"), boy: sayi("boy") };
+    if (!Number.isInteger(bolge.sayfa) || bolge.sayfa < 0 || ![bolge.x, bolge.y, bolge.en, bolge.boy].every(Number.isFinite) || bolge.en <= 0 || bolge.boy <= 0) {
+      throw new IstekHatasi(`yok_say[${i}] geçersiz: sayfa 0 (her sayfa) ya da sayfa numarası; x, y, en, boy nokta cinsinden sayı; en ve boy sıfırdan büyük olmalı.`);
+    }
+    return bolge;
+  });
+}
+
+/** Merkezi yok sayılan bir bölgeye düşen metin parçalarını belgeden çıkarır; kaç parça çıktığını döner. */
+function parcalariAyikla(belge: Belge, yokSay: YokSayBolgesi[]): number {
+  if (!yokSay.length) return 0;
+  const once = belge.parcalar.length;
+  belge.parcalar = belge.parcalar.filter((p) => !yokSayiliyor(yokSay, p.sayfa, p.x + p.en / 2, p.y + p.boy / 2));
+  return once - belge.parcalar.length;
+}
+
 export async function karsilastir(istek: KarsilastirIstegi, ayar: Ayar, anahtar: string | null): Promise<Rapor> {
   if (istek.mod !== "donusum" && istek.mod !== "sablon") throw new IstekHatasi("Mod donusum ya da sablon olmalı.");
   const mod = istek.mod;
   const ad = tarafAdlari(mod);
+  const yokSay = yokSayDogrula(istek.yok_say);
   const [a, b] = await Promise.all([belgeOku(istek.a, ad.a), belgeOku(istek.b, ad.b)]);
   const yalnizYapi = mod === "sablon" && istek.yalniz_yapi === true;
   const not = typeof istek.not === "string" ? istek.not.slice(0, 4000) : "";
@@ -47,10 +75,15 @@ export async function karsilastir(istek: KarsilastirIstegi, ayar: Ayar, anahtar:
     if (!belge.parcalar.length) uyarilar.push(`${taraf} (${belge.ad}) içinde metin katmanı yok; taranmış görüntü ya da resim olabilir. Bu taraf için yalnızca görsel farklar çıkarıldı.`);
   }
 
+  // Yok sayılan bölgeler: içlerindeki metin karşılaştırmaya hiç girmez. Uyarı yukarıda, ayıklamadan önce verildi:
+  // metin katmanı olan bir belgenin bütün metni yok sayılsa bile "metin katmanı yok" denmez.
+  const yokSayilan = { bolgeler: yokSay, parca_a: parcalariAyikla(a, yokSay), parca_b: parcalariAyikla(b, yokSay) };
+
   // Görüntü farkı: arayüz kendi hesapladığını gönderir; göndermeyen (API) için sunucu sayfaları çizer.
-  let bolgeler = Array.isArray(istek.gorsel_bolgeler) ? istek.gorsel_bolgeler : undefined;
+  // Arayüzün gönderdikleri de süzülür: merkezi yok sayılan bölgeye düşen görüntü farkı alınmaz.
+  let bolgeler = Array.isArray(istek.gorsel_bolgeler) ? istek.gorsel_bolgeler.filter((r) => !yokSayiliyor(yokSay, r.sayfa, r.x + r.en / 2, r.y + r.boy / 2)) : undefined;
   if (!bolgeler && istek.gorsel_fark !== false && istek.a.pdf_base64 && istek.b.pdf_base64) {
-    const gorsel = await gorselBolgeler(pdfVerisi(istek.a), pdfVerisi(istek.b));
+    const gorsel = await gorselBolgeler(pdfVerisi(istek.a), pdfVerisi(istek.b), yokSay);
     bolgeler = gorsel.bolgeler;
     if (gorsel.uyari) uyarilar.push(gorsel.uyari);
   }
@@ -62,6 +95,11 @@ export async function karsilastir(istek: KarsilastirIstegi, ayar: Ayar, anahtar:
   let karsilanmayan: string[] = [];
   const llm: LlmKullanimi = { kullanildi: false };
   const llmHazir = Boolean(ayar.llm.adres && ayar.llm.model);
+
+  // Not yalnızca LLM'e gider. LLM kullanılmayacaksa bunu açıkça söyle: kullanıcı notunun işe yaradığını sanmasın.
+  if (not.trim() && (istek.llm === false || !llmHazir)) {
+    uyarilar.push("Yazdığınız not dikkate alınmadı: notu yalnızca LLM okur ve bu karşılaştırmada LLM kullanılmadı. Bir bölgeyi (ör. barkod) karşılaştırmadan çıkarmak için sayfada \"Yok sayılacak bölge çiz\" seçeneğini kullanın; o LLM gerektirmez.");
+  }
 
   if (istek.llm === false) llm.hata = "LLM yorumu bu karşılaştırmada kapatıldı.";
   else if (!llmHazir) llm.hata = "LLM ayarlanmamış; yalnızca makine farkları gösteriliyor. Ayarlar ekranından kurum LLM'ini tanımlayın.";
@@ -117,6 +155,7 @@ export async function karsilastir(istek: KarsilastirIstegi, ayar: Ayar, anahtar:
     farklar,
     karsilanmayan,
     uyarilar,
+    yok_sayilan: yokSayilan,
     belgeler: { a: { ad: a.ad, sayfa: a.sayfalar.length, parca: a.parcalar.length }, b: { ad: b.ad, sayfa: b.sayfalar.length, parca: b.parcalar.length } },
     llm,
     tarih: new Date().toISOString(),

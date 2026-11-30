@@ -24,6 +24,12 @@ GEREKEN
   Birkaç saniyede "Ekstreler eşdeğer değil: 4 kritik fark var." yazmalı.
   Bu adım LLM gerektirmez. Örnek ekstreler uydurmadır.
 
+BARKOD GİBİ HER EKSTREDE FARKLI OLAN YERLER
+  Sonuç ekranında "Yok sayılacak bölge çiz"e tıklayın, sayfada barkodun üstüne fareyle
+  bir dikdörtgen çizin, sonra "Yeniden karşılaştır" deyin. O bölge artık karşılaştırılmaz.
+  Bölge tarayıcıda hatırlanır; sonraki ekstrelerde yeniden çizmek gerekmez.
+  Nota "barkoda bakma" yazmak işe yaramaz: notu yalnızca LLM okur.
+
 KURUM LLM'İ
   Sağ üstteki Ayarlar'dan servis adresi, model ve anahtar girilir.
   Tanımlanmazsa uygulama yine çalışır; farkları makine bulur, yalnızca yorum olmaz.

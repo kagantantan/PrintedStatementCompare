@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { Bulgu, Fark, Kutu, Onem } from "../../sunucu/src/tipler";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import type { Bulgu, Fark, Kutu, Onem, YokSayBolgesi } from "../../sunucu/src/tipler";
 import { KATEGORI_ADI, MODLAR, ONEM_ADI, ONEMLER } from "./adlar";
 import type { Karsilastirma } from "./App";
 import type { YukluBelge } from "./belge";
+import { ayniBolgeler, bolgeAdi } from "./kos";
 import { raporIndir } from "./rapor";
 
 interface SayfaKutusu {
@@ -11,8 +12,22 @@ interface SayfaKutusu {
   kutu: Kutu;
 }
 
-export function Sonuc({ rapor, a, b, sayfaFarklari, geri }: Karsilastirma & { geri(): void }) {
+interface SonucOzellikleri extends Karsilastirma {
+  geri(): void;
+  /** Güncel yok sayılacak bölgeler (henüz uygulanmamış olanlar dahil). */
+  yokSay: YokSayBolgesi[];
+  yokSayDegistir(bolgeler: YokSayBolgesi[]): void;
+  yenidenKos(): void;
+  /** Yeniden karşılaştırma sürüyorsa adımı; boşsa sürmüyor. */
+  yenidenAdim: string;
+  yenidenHata: string;
+}
+
+export function Sonuc({ rapor, a, b, sayfaFarklari, geri, yokSay, yokSayDegistir, yenidenKos, yenidenAdim, yenidenHata }: SonucOzellikleri) {
   const tanim = MODLAR[rapor.mod];
+  const [ciziyor, setCiziyor] = useState(false);
+  const uygulanan = rapor.yok_sayilan.bolgeler;
+  const bolgelerDegisti = !ayniBolgeler(yokSay, uygulanan);
   const [secili, setSecili] = useState<string | null>(null);
   const [acik, setAcik] = useState<Set<Onem>>(new Set(ONEMLER));
   const [kutular, setKutular] = useState(true);
@@ -95,6 +110,11 @@ export function Sonuc({ rapor, a, b, sayfaFarklari, geri }: Karsilastirma & { ge
               {rapor.yalniz_yapi ? " (yalnızca şablon)" : ""}
             </span>
             <span>{rapor.farklar.length} ham fark</span>
+            {uygulanan.length > 0 && (
+              <span>
+                {uygulanan.length} bölge yok sayıldı: {tanim.a} tarafında {rapor.yok_sayilan.parca_a}, {tanim.b} tarafında {rapor.yok_sayilan.parca_b} metin parçası karşılaştırılmadı
+              </span>
+            )}
             {llm.kullanildi ? (
               <span>
                 Yorumlayan: {llm.model} · {((llm.sure_ms ?? 0) / 1000).toFixed(0)} sn{llm.gorsel ? " · sayfa görüntüleriyle" : ""}
@@ -165,6 +185,15 @@ export function Sonuc({ rapor, a, b, sayfaFarklari, geri }: Karsilastirma & { ge
               <input type="checkbox" checked={piksel && pikselVar} disabled={!pikselVar} onChange={(e) => setPiksel(e.target.checked)} />
               Görüntü farkı{pikselVar ? "" : " (görüntüler aynı)"}
             </label>
+            <button
+              className="dugme"
+              style={{ height: 28 }}
+              aria-pressed={ciziyor}
+              title="Sayfada fareyle bir dikdörtgen çizin: içindeki metin ve görüntü karşılaştırmadan çıkar (ör. her ekstrede farklı olan barkod)"
+              onClick={() => setCiziyor((c) => !c)}
+            >
+              {ciziyor ? "Çizimi bitir" : "Yok sayılacak bölge çiz"}
+            </button>
             <span className="yakinlik">
               <button onClick={() => setYakinlik((y) => Math.max(50, y - 25))} aria-label="Uzaklaştır">
                 −
@@ -175,6 +204,54 @@ export function Sonuc({ rapor, a, b, sayfaFarklari, geri }: Karsilastirma & { ge
               </button>
             </span>
           </div>
+          {(ciziyor || yokSay.length > 0 || yenidenHata) && (
+            <div className="yok-say-seridi" role="status">
+              {ciziyor && <span className="ipucu">Sayfada, yok sayılacak yerin üstünde fareyle bir dikdörtgen çizin. İki taraftan hangisinde çizdiğiniz fark etmez; bölge ikisine de uygulanır.</span>}
+              {yokSay.map((bolge, i) => (
+                <span className="bolge-cipi" key={i}>
+                  {bolgeAdi(bolge)}
+                  <label title="Bu bölge bütün sayfalarda yok sayılsın (ör. her sayfanın aynı yerindeki barkod)">
+                    <input
+                      type="checkbox"
+                      checked={bolge.sayfa === 0}
+                      disabled={yenidenAdim !== ""}
+                      onChange={(e) =>
+                        // İşaret kaldırılınca bölge çizildiği sayfaya döner; o yüzden asıl sayfa saklanır.
+                        yokSayDegistir(yokSay.map((x: YokSayBolgesi & { cizilen?: number }, k) => (k !== i ? x : e.target.checked ? { ...x, sayfa: 0, cizilen: x.sayfa || x.cizilen || 1 } : { ...x, sayfa: x.cizilen ?? 1 })))
+                      }
+                    />
+                    her sayfada
+                  </label>
+                  <button type="button" aria-label={`Bölgeyi kaldır: ${bolgeAdi(bolge)}`} title="Bölgeyi kaldır" disabled={yenidenAdim !== ""} onClick={() => yokSayDegistir(yokSay.filter((_, k) => k !== i))}>
+                    ✕
+                  </button>
+                </span>
+              ))}
+              {yenidenAdim ? (
+                <span className="ilerleme">
+                  <span className="cark" aria-hidden="true" />
+                  {yenidenAdim}
+                </span>
+              ) : (
+                bolgelerDegisti && (
+                  <>
+                    <span className="ipucu">Bölgeler değişti; sonuç henüz güncel değil.</span>
+                    <button
+                      className="dugme ana"
+                      style={{ height: 28 }}
+                      onClick={() => {
+                        setCiziyor(false);
+                        yenidenKos();
+                      }}
+                    >
+                      Yeniden karşılaştır
+                    </button>
+                  </>
+                )
+              )}
+              {yenidenHata && <span className="hata-satiri">{yenidenHata}</span>}
+            </div>
+          )}
           <div className="sayfalar" ref={sayfalarRef}>
             {Array.from({ length: sayfaSayisi }, (_, i) => i + 1).map((no) => {
               const katman = piksel ? (sayfaFarklari.find((s) => s.no === no)?.katman ?? null) : null;
@@ -192,6 +269,9 @@ export function Sonuc({ rapor, a, b, sayfaFarklari, geri }: Karsilastirma & { ge
                       katman={katman}
                       secili={secili}
                       sec={kutudanSec}
+                      yokSay={yokSay.filter((x) => x.sayfa === 0 || x.sayfa === no)}
+                      ciziyor={ciziyor && yenidenAdim === ""}
+                      bolgeEkle={(bolge) => yokSayDegistir([...yokSay, bolge])}
                       bilgi={taraf === "b" && oran !== undefined ? (oran === 0 ? "görüntü aynı" : `görüntünün %${(oran * 100).toLocaleString("tr-TR", { maximumFractionDigits: oran < 0.01 ? 2 : 1 })} kadarı farklı`) : ""}
                     />
                   ))}
@@ -290,9 +370,19 @@ interface SayfaOzellikleri {
   secili: string | null;
   bilgi: string;
   sec(bulgu: string): void;
+  /** Bu sayfada geçerli yok sayılan bölgeler. */
+  yokSay: YokSayBolgesi[];
+  ciziyor: boolean;
+  bolgeEkle(bolge: YokSayBolgesi): void;
 }
 
-function SayfaGorunumu({ taraf, belge, diger, no, kutular, katman, secili, bilgi, sec }: SayfaOzellikleri) {
+function SayfaGorunumu({ taraf, belge, diger, no, kutular, katman, secili, bilgi, sec, yokSay, ciziyor, bolgeEkle }: SayfaOzellikleri) {
+  // Çizim: fare basılıyken sayfa üstünde bir dikdörtgen. Koordinatlar PDF noktasına çevrilir.
+  const [taslak, setTaslak] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const nokta = (e: PointerEvent<HTMLDivElement>, en: number, boy: number) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return { x: Math.min(en, Math.max(0, ((e.clientX - r.left) / r.width) * en)), y: Math.min(boy, Math.max(0, ((e.clientY - r.top) / r.height) * boy)) };
+  };
   const sayfa = belge.sayfalar[no - 1];
   const olcu = sayfa ?? diger.sayfalar[no - 1] ?? { en: 595, boy: 842 };
   const kap = useRef<HTMLDivElement>(null);
@@ -338,6 +428,15 @@ function SayfaGorunumu({ taraf, belge, diger, no, kutular, katman, secili, bilgi
         {sayfa && url && <img src={url} alt={`${belge.ad}, sayfa ${no}`} draggable={false} />}
         {sayfa && katman && <img className="katman" src={katman} alt="" />}
         {sayfa &&
+          yokSay.map((bolge, i) => (
+            <div
+              key={`yok${i}`}
+              className="yok-sayilan"
+              title="Bu bölge karşılaştırılmıyor"
+              style={{ left: yuzde(bolge.x, sayfa.en), top: yuzde(bolge.y, sayfa.boy), width: yuzde(bolge.en, sayfa.en), height: yuzde(bolge.boy, sayfa.boy) }}
+            />
+          ))}
+        {sayfa &&
           kutular.map(({ fark, bulgu, kutu }) => {
             const pay = 1.5;
             return (
@@ -358,6 +457,49 @@ function SayfaGorunumu({ taraf, belge, diger, no, kutular, katman, secili, bilgi
               />
             );
           })}
+        {sayfa && ciziyor && (
+          <div
+            className="cizim-katmani"
+            onPointerDown={(e) => {
+              // Fare sayfanın dışına çıksa da çizim sürsün. Yakalama desteklenmiyorsa çizim yine çalışır.
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                // yok sayılır
+              }
+              const p = nokta(e, sayfa.en, sayfa.boy);
+              setTaslak({ x0: p.x, y0: p.y, x1: p.x, y1: p.y });
+            }}
+            onPointerMove={(e) => {
+              if (!taslak) return;
+              const p = nokta(e, sayfa.en, sayfa.boy);
+              setTaslak({ ...taslak, x1: p.x, y1: p.y });
+            }}
+            onPointerUp={() => {
+              if (!taslak) return;
+              const x = Math.min(taslak.x0, taslak.x1);
+              const y = Math.min(taslak.y0, taslak.y1);
+              const en = Math.abs(taslak.x1 - taslak.x0);
+              const boy = Math.abs(taslak.y1 - taslak.y0);
+              setTaslak(null);
+              // Yanlışlıkla tıklama bölge sayılmasın: en az 4 nokta (yaklaşık 1,5 mm).
+              if (en >= 4 && boy >= 4) bolgeEkle({ sayfa: no, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, en: Math.round(en * 10) / 10, boy: Math.round(boy * 10) / 10 });
+            }}
+            onPointerCancel={() => setTaslak(null)}
+          >
+            {taslak && (
+              <div
+                className="yok-sayilan taslak"
+                style={{
+                  left: yuzde(Math.min(taslak.x0, taslak.x1), sayfa.en),
+                  top: yuzde(Math.min(taslak.y0, taslak.y1), sayfa.boy),
+                  width: yuzde(Math.abs(taslak.x1 - taslak.x0), sayfa.en),
+                  height: yuzde(Math.abs(taslak.y1 - taslak.y0), sayfa.boy),
+                }}
+              />
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -93,6 +93,20 @@ flowchart LR
 
 Şablon modunda hiçbir fark kritik sayılmaz: değişiklik hata değildir.
 
+### Bir bölgeyi karşılaştırmadan çıkarmak (ör. barkod)
+
+Her ekstrede farklı olması beklenen yerler (barkod, karekod, sıra numarası) her karşılaştırmada fark olarak çıkar. Bunları nota yazmak yerine **bölge olarak işaretleyin**; işaretlenen bölgenin içindeki metin ve görüntü karşılaştırmaya hiç girmez. LLM gerektirmez.
+
+1. Karşılaştırın. Sonuç ekranında **Yok sayılacak bölge çiz**'e tıklayın.
+2. Sayfada, yok sayılacak yerin üstünde fareyle bir dikdörtgen çizin. Hangi tarafta çizdiğiniz fark etmez; bölge iki tarafa da uygulanır.
+3. Bölge her sayfanın aynı yerindeyse **her sayfada** kutusunu işaretleyin.
+4. **Yeniden karşılaştır**'a tıklayın.
+
+- Bölgeler tarayıcıda hatırlanır: aynı şablonun sonraki ekstrelerinde yeniden çizmek gerekmez. Giriş ekranı kaç bölgenin çıkarılacağını söyler; oradan temizleyebilirsiniz.
+- Yok sayılan bölgeler sayfada taralı görünür; sonuç ekranı ve indirilen rapor kaç bölgenin yok sayıldığını ve bu yüzden kaç metin parçasının karşılaştırılmadığını yazar.
+- Bir metin parçasının **merkezi** bölgenin içindeyse parça karşılaştırılmaz. Bölgeyi gereğinden büyük çizmeyin: içinde kalan gerçek bir fark da görünmez olur.
+- "Bilinen farklar" notu bunun yerini tutmaz: notu yalnızca LLM okur. LLM tanımlı değilse not hiç dikkate alınmaz ve rapor bunu uyarı olarak yazar.
+
 ### LLM'e güven sınırı
 
 Farkları makine bulur; LLM yalnızca yorumlar. `sunucu/src/analiz.ts` şu kuralları uygular ve testler korur:
@@ -238,6 +252,8 @@ Tek bir ölçüm yapıldı: bu depodaki örnek ekstreler, `qwen3:8b` (Ollama, di
 | `npm error ... path C:\Windows\package.json` ya da `EPERM ... C:\Windows\package-lock.json` | Proje bir ağ klasöründe (`\\sunucu\...`) ve başlatıcının eski sürümü kullanılıyor: Windows komut satırı ağ yolunu geçerli klasör yapamadığı için `C:\Windows`'ta kalmış. Güncel `Baslat.cmd` bunu çözer; ayrıca ZIP'i yerel diske (ör. `C:\ekstre`) çıkarmak kurulumu hızlandırır. |
 | `Baslat.cmd`: `Node.js bulunamadı` ya da `eski` | Node.js 22.13+ kurun; kurduktan sonra `Baslat.cmd`'yi yeniden açın (açık komut pencereleri yeni kurulumu görmez). |
 | `Baslat.cmd`: `Kurulum başarısız oldu` | Paket deposuna erişim yok. Kurum deposunu tanıtın: `npm config set registry <depo adresi>` |
+| Nota "barkoda bakma" yazdım ama rapor yine barkodu gösteriyor | Notu yalnızca LLM okur; LLM tanımlı değilse not dikkate alınmaz (rapor bunu uyarır). Sonuç ekranında **Yok sayılacak bölge çiz** ile barkodun üstüne bir dikdörtgen çizip **Yeniden karşılaştır** deyin. |
+| Daha önce işaretlediğim bölge yeni karşılaştırmada da yok sayılıyor | Bölgeler tarayıcıda hatırlanır. Giriş ekranındaki **Bölgeleri temizle** ile kaldırın. |
 | `Port 8790 kullanımda` | Uygulama zaten açık ya da port dolu: `npm start -- --port 9000` |
 | Sayfada "Arayüz derlenmemiş" yazıyor | `npm run build` çalıştırın. |
 

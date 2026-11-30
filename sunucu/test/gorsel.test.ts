@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { karsilastir } from "../src/analiz.js";
+import { IstekHatasi, karsilastir, yokSayDogrula } from "../src/analiz.js";
 import { gorselBolgeler, pdfjsKlasoru } from "../src/ciz.js";
-import { bolgeleriBul, HUCRE, hucreFarki, OLCEK } from "../src/gorsel-fark.js";
+import { bolgeleriBul, HUCRE, hucreFarki, OLCEK, yokSayiliyor } from "../src/gorsel-fark.js";
 import { ayar, KOK, ornek } from "./yardimci/ortam.js";
 
 const pdf = (ad: string) => new Uint8Array(fs.readFileSync(path.join(KOK, "ornekler", ad)));
@@ -40,6 +40,18 @@ describe("görüntü farkı hesabı", () => {
     expect(bolgeleriBul(iki, 1)).toHaveLength(2);
     const soluk = hucreFarki(sayfa(400, 400, [[100, 100, 3, 3]], 200), sayfa(400, 400), 400, 400);
     expect(bolgeleriBul(soluk, 1)).toEqual([]);
+  });
+
+  it("yok sayılan bölgedeki hücreleri karşılaştırmaz; sayfa 0 her sayfada geçerlidir", () => {
+    const a = sayfa(400, 400, [[80, 160, 64, 48], [300, 40, 40, 40]]);
+    const b = sayfa(400, 400);
+    // 80 piksel = 40 nokta: ilk şekil (40..72, 80..104) noktalarında.
+    const maske = [{ sayfa: 2, x: 36, y: 76, en: 40, boy: 32 }];
+    expect(bolgeleriBul(hucreFarki(a, b, 400, 400, maske, 2), 2)).toHaveLength(1); // yalnızca ikinci şekil kalır
+    expect(bolgeleriBul(hucreFarki(a, b, 400, 400, maske, 1), 1)).toHaveLength(2); // başka sayfada maske geçerli değil
+    expect(bolgeleriBul(hucreFarki(a, b, 400, 400, [{ ...maske[0]!, sayfa: 0 }], 5), 5)).toHaveLength(1);
+    expect(yokSayiliyor(maske, 2, 50, 90)).toBe(true);
+    expect(yokSayiliyor(maske, 2, 200, 200)).toBe(false);
   });
 
   it("renk değişimini de fark sayar", () => {
@@ -90,5 +102,58 @@ describe("karşılaştırmada görüntü farkı", () => {
 
   it("gorsel_fark false ise hesaplanmaz", async () => {
     expect(await gorselSayisi({ gorsel_fark: false })).toBe(0);
+  });
+});
+
+describe("yok sayılacak bölgeler (ör. her ekstrede farklı olan barkod)", () => {
+  const cift = { mod: "donusum" as const, a: ornek("ekstre-eski.pdf"), b: ornek("ekstre-yeni.pdf") };
+  // Örnek ekstrede logo sol üstte (28..58, 26..56 nokta); "Dönem Borcu" satırı 1. sayfada y ≈ 129..138.
+  const logo = { sayfa: 0, x: 20, y: 18, en: 46, boy: 46 };
+  const donemBorcu = { sayfa: 1, x: 190, y: 124, en: 120, boy: 14 };
+
+  it("bölgedeki görüntü farkı karşılaştırmaya girmez (LLM gerekmez)", async () => {
+    const once = await karsilastir(cift, ayar(), null);
+    expect(once.farklar.filter((f) => f.tur === "gorsel")).toHaveLength(2);
+    expect(once.yok_sayilan).toEqual({ bolgeler: [], parca_a: 0, parca_b: 0 });
+
+    const sonra = await karsilastir({ ...cift, yok_say: [logo] }, ayar(), null);
+    expect(sonra.farklar.filter((f) => f.tur === "gorsel")).toHaveLength(0);
+    expect(sonra.yok_sayilan.bolgeler).toEqual([logo]);
+    // Logo metin içermez: metin parçası çıkarılmadı, diğer farklar yerinde.
+    expect(sonra.yok_sayilan).toMatchObject({ parca_a: 0, parca_b: 0 });
+    expect(sonra.bulgular.filter((b) => b.onem === "kritik")).toHaveLength(4);
+  });
+
+  it("bölgedeki metin karşılaştırmaya girmez ve kaç parçanın çıkarıldığı raporda yazar", async () => {
+    const once = await karsilastir(cift, ayar(), null);
+    expect(once.farklar.some((f) => f.a?.metin === ": 12.450,75 TL")).toBe(true);
+
+    const sonra = await karsilastir({ ...cift, yok_say: [donemBorcu] }, ayar(), null);
+    expect(sonra.farklar.some((f) => f.a?.metin === ": 12.450,75 TL")).toBe(false);
+    expect(sonra.yok_sayilan).toMatchObject({ parca_a: 1, parca_b: 1 });
+    // Aynı tutarın 2. sayfadaki tekrarı bölgenin dışında: hâlâ kritik fark.
+    expect(sonra.farklar.some((f) => f.a?.metin === "12.450,75")).toBe(true);
+    expect(sonra.bulgular.filter((b) => b.onem === "kritik")).toHaveLength(3);
+    expect(sonra.hukum.durum).toBe("sorun");
+  });
+
+  it("arayüzün gönderdiği görüntü farkları da süzülür", async () => {
+    const gonderilen = [
+      { sayfa: 1, x: 28, y: 26, en: 30, boy: 30, siddet: 1 }, // logonun yerinde
+      { sayfa: 1, x: 400, y: 700, en: 60, boy: 30, siddet: 1 },
+    ];
+    const r = await karsilastir({ ...cift, gorsel_bolgeler: gonderilen, yok_say: [logo] }, ayar(), null);
+    const gorsel = r.farklar.filter((f) => f.tur === "gorsel");
+    expect(gorsel).toHaveLength(1);
+    expect(gorsel[0]!.a!.kutu.x).toBe(400);
+  });
+
+  it("bozuk bölgeyi sessizce atmaz, hata verir", async () => {
+    expect(yokSayDogrula(undefined)).toEqual([]);
+    expect(yokSayDogrula([{ sayfa: "2", x: "1.5", y: 2, en: 3, boy: 4, fazladan: "alan" }])).toEqual([{ sayfa: 2, x: 1.5, y: 2, en: 3, boy: 4 }]);
+    for (const bozuk of [[{ sayfa: 1, x: 0, y: 0, en: 0, boy: 5 }], [{ sayfa: -1, x: 0, y: 0, en: 5, boy: 5 }], [{ sayfa: 1.5, x: 0, y: 0, en: 5, boy: 5 }], [{ sayfa: 1, x: "a", y: 0, en: 5, boy: 5 }], [null], "bölge", Array(51).fill(logo)]) {
+      expect(() => yokSayDogrula(bozuk), JSON.stringify(bozuk).slice(0, 60)).toThrow(IstekHatasi);
+    }
+    await expect(karsilastir({ ...cift, yok_say: [{ sayfa: 1, x: 0, y: 0, en: -5, boy: 5 }] }, ayar(), null)).rejects.toThrow(/yok_say\[0\] geçersiz/);
   });
 });

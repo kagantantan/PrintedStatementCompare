@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import type { AyarYaniti, Mod } from "../../sunucu/src/tipler";
+import type { AyarYaniti, Mod, YokSayBolgesi } from "../../sunucu/src/tipler";
 import { boyutYaz, MODLAR } from "./adlar";
 import { api, type OrnekBilgisi } from "./api";
 import type { Karsilastirma } from "./App";
-import { belgeAc, gorselFark, sayfaGoruntuleri, type YukluBelge } from "./belge";
+import { belgeAc, type YukluBelge } from "./belge";
+import { bolgeAdi, karsilastirmaYap } from "./kos";
 
 interface Ozellikler {
   ayar: AyarYaniti;
   llmHazir: boolean;
   ayarAc(): void;
   sonucGeldi(sonuc: Karsilastirma): void;
+  yokSay: YokSayBolgesi[];
+  yokSayDegistir(bolgeler: YokSayBolgesi[]): void;
 }
 
-export function Giris({ ayar, llmHazir, ayarAc, sonucGeldi }: Ozellikler) {
+export function Giris({ ayar, llmHazir, ayarAc, sonucGeldi, yokSay, yokSayDegistir }: Ozellikler) {
   const [mod, setMod] = useState<Mod>("donusum");
   const [a, setA] = useState<YukluBelge | null>(null);
   const [b, setB] = useState<YukluBelge | null>(null);
@@ -80,29 +83,8 @@ export function Giris({ ayar, llmHazir, ayarAc, sonucGeldi }: Ozellikler) {
     iptal.current = denetci;
     const llm = llmHazir && llmKullan;
     try {
-      setAdim("Sayfa görüntüleri karşılaştırılıyor");
-      const sayfaFarklari = await gorselFark(a, b, (s, t) => setAdim(`Sayfa görüntüleri karşılaştırılıyor (${s}/${t})`));
-      if (denetci.signal.aborted) return;
-      let goruntuler: { a: string[]; b: string[] } | undefined;
-      if (llm && ayar.ayar.llm.gorsel) {
-        setAdim("Sayfa görüntüleri LLM için hazırlanıyor");
-        goruntuler = { a: await sayfaGoruntuleri(a), b: await sayfaGoruntuleri(b) };
-      }
-      setAdim(llm ? `Metin karşılaştırılıyor; ${ayar.ayar.llm.model} farkları yorumluyor` : "Metin karşılaştırılıyor");
-      const rapor = await api.karsilastir(
-        {
-          mod,
-          a: await a.girdi(),
-          b: await b.girdi(),
-          not,
-          yalniz_yapi: mod === "sablon" && yalnizYapi,
-          llm,
-          gorsel_bolgeler: sayfaFarklari.flatMap((s) => s.bolgeler),
-          goruntuler,
-        },
-        denetci.signal,
-      );
-      sonucGeldi({ rapor, a, b, sayfaFarklari });
+      const sonuc = await karsilastirmaYap({ mod, a, b, not, yalnizYapi, llm, yokSay }, ayar, setAdim, denetci.signal);
+      if (sonuc) sonucGeldi(sonuc);
     } catch (e) {
       if (!denetci.signal.aborted) setHata((e as Error).message);
     } finally {
@@ -163,7 +145,21 @@ export function Giris({ ayar, llmHazir, ayarAc, sonucGeldi }: Ozellikler) {
           <label htmlFor="not">{tanim.notEtiketi}</label>
           <textarea id="not" value={not} onChange={(e) => setNot(e.target.value)} placeholder={tanim.notOrnegi} disabled={calisiyor} maxLength={4000} />
           <div className="yardim">{tanim.notYardimi}</div>
+          {not.trim() !== "" && !(llmHazir && llmKullan) && (
+            <div className="yardim" style={{ color: "var(--orta)" }} role="status">
+              Bu not dikkate alınmayacak: notu yalnızca LLM okur ve bu karşılaştırmada LLM kullanılmıyor. Bir bölgeyi (ör. barkod) karşılaştırmadan çıkarmak için karşılaştırdıktan sonra sonuç
+              ekranındaki "Yok sayılacak bölge çiz" seçeneğini kullanın; o LLM gerektirmez.
+            </div>
+          )}
         </div>
+        {yokSay.length > 0 && (
+          <div className="not-kutusu" role="status">
+            <strong>{yokSay.length} bölge karşılaştırmadan çıkarılacak</strong> ({yokSay.map(bolgeAdi).join("; ")}). Daha önce sonuç ekranında işaretlediniz; içlerindeki metin ve görüntü karşılaştırılmaz.{" "}
+            <button type="button" className="dugme sade" onClick={() => yokSayDegistir([])} disabled={calisiyor} style={{ height: "auto", padding: 0, textDecoration: "underline" }}>
+              Bölgeleri temizle
+            </button>
+          </div>
+        )}
         {mod === "sablon" && (
           <label className="onay">
             <input type="checkbox" checked={yalnizYapi} onChange={(e) => setYalnizYapi(e.target.checked)} disabled={calisiyor} />

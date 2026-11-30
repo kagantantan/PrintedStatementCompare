@@ -246,7 +246,11 @@ export function sinifla(p: Parca, q: Parca, aParcalari: Parca[] = [], sira = -1)
   const x = sade(p.metin);
   const y = sade(q.metin);
   const sol = sira >= 0 ? satirKomsusu(aParcalari, sira, -1) : null;
-  const etiketMetni = sol !== null ? kisalt(aParcalari[sol]!.metin, 50) : undefined;
+  // Soldaki komşu ancak etikete benziyorsa etikettir. ": 45.678,90 TL" gibi bir değer ya da bir tarih,
+  // sağındaki parçanın etiketi sayılırsa başlık yanıltıcı olur (ör. tutarın yanındaki barkod numarası).
+  const solMetin = sol !== null ? sade(aParcalari[sol]!.metin) : "";
+  const etiketGibi = solMetin !== "" && !solMetin.startsWith(":") && /\p{L}/u.test(solMetin) && sayiCoz(solMetin) === null && tarihCoz(solMetin) === null;
+  const etiketMetni = etiketGibi ? kisalt(solMetin, 50) : undefined;
   const sonuc = siniflaIc(x, y, etiketMetni ? `${etiketMetni}: ` : "");
   return etiketMetni ? { ...sonuc, etiket: etiketMetni } : sonuc;
 }
@@ -276,6 +280,9 @@ function siniflaIc(x: string, y: string, etiket: string): Sinif {
   if (hepsiSayi) {
     if (nx.length === ny.length && nx.every((n, k) => n === ny[k])) return { kategori: "bicim", ayrinti: `${etiket}sayı aynı, yazılışı farklı: ${cift}` };
     if (tarihIzi(x) || tarihIzi(y)) return { kategori: "tarih", ayrinti: `${etiket}tarih farklı: ${cift}` };
+    // Ayraçsız uzun rakam dizisi tutar değil numaradır (barkod, referans, hesap no): aradaki "fark" anlamsızdır.
+    const numara = [...sx, ...sy].some((t) => /^\d{9,}$/.test(t));
+    if (numara) return { kategori: "tutar", ayrinti: `${etiket}numara farklı: ${cift}` };
     let fark = "";
     if (nx.length === 1 && ny.length === 1) {
       const d = Math.round((ny[0]! - nx[0]!) * 100) / 100;

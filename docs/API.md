@@ -74,10 +74,11 @@ Anahtar yoksa ya da yanlışsa yanıt `401` olur. Bir işi yalnızca onu gönder
 | `mod` | `"donusum"` ya da `"sablon"` | evet | Dönüşüm karşılaştırma ya da şablon fark analizi |
 | `a` | `{ "ad": string, "pdf_base64": string }` | evet | Eski sistem ya da referans şablon. `ad` raporda görünen dosya adıdır. |
 | `b` | `{ "ad": string, "pdf_base64": string }` | evet | Yeni sistem ya da yeni şablon |
-| `not` | string | hayır | `donusum`: bilinen, kabul edilen farklar. `sablon`: istenen değişiklikler. En fazla 4000 karakter; LLM gerektirir. |
+| `not` | string | hayır | `donusum`: bilinen, kabul edilen farklar. `sablon`: istenen değişiklikler. En fazla 4000 karakter. Yalnızca LLM okur; LLM kullanılmıyorsa dikkate alınmaz ve rapor bunu uyarır. |
 | `yalniz_yapi` | boolean | hayır | Yalnızca `sablon`: iki belgedeki veriler farklı, rakam ve tarihleri karşılaştırma |
 | `llm` | boolean | hayır | `false` ise LLM çağrılmaz; yalnızca makine farkları döner (saniyeler sürer) |
 | `gorsel_fark` | boolean | hayır | `false` ise sayfa görüntüleri karşılaştırılmaz; yalnızca metin |
+| `yok_say` | dizi | hayır | Karşılaştırmadan çıkarılacak bölgeler (ör. her ekstrede farklı olan barkod): `[{ "sayfa": 1, "x": 420, "y": 30, "en": 150, "boy": 40 }]`. Birim PDF noktası (1/72 inç), köşe sol üst; `sayfa: 0` her sayfa demektir. En fazla 50 bölge. Merkezi bölgeye düşen metin parçası ve görüntü farkı karşılaştırılmaz. LLM gerektirmez. |
 
 Sınırlar: gövde en fazla 150 MB, belge en fazla 200 sayfa; görüntü farkı ilk 60 sayfada aranır. Yalnızca PDF kabul edilir.
 
@@ -143,6 +144,7 @@ Biten işin yanıtı:
     ],
     "karsilanmayan": [],
     "uyarilar": [],
+    "yok_sayilan": { "bolgeler": [], "parca_a": 0, "parca_b": 0 },
     "belgeler": { "a": { "ad": "eski.pdf", "sayfa": 2, "parca": 144 }, "b": { "ad": "yeni.pdf", "sayfa": 2, "parca": 141 } },
     "llm": { "kullanildi": false, "hata": "LLM yorumu bu karşılaştırmada kapatıldı." },
     "tarih": "2026-11-27T12:00:00.512Z"
@@ -160,7 +162,8 @@ Raporu okurken:
 | `rapor.bulgular[].beklenen` | Not yazıldıysa: `true` bilinen fark ya da istenen değişiklik, `false` istenmemiş. Bu LLM'in kararıdır. |
 | `rapor.farklar[]` | Makinenin bulduğu ham farklar. `kutu` sayfadaki yeridir: birim PDF noktası (1/72 inç), köşe sol üst. |
 | `rapor.karsilanmayan[]` | Yalnızca `sablon` ve not yazıldıysa: istenip de görülmeyen değişiklikler (LLM'in kararı). |
-| `rapor.uyarilar[]` | Sonucu sınırlayan durumlar (metin katmanı yok, görüntü farkı hesaplanamadı...). Boş değilse okuyun. |
+| `rapor.uyarilar[]` | Sonucu sınırlayan durumlar (metin katmanı yok, görüntü farkı hesaplanamadı, not dikkate alınmadı...). Boş değilse okuyun. |
+| `rapor.yok_sayilan` | İstekteki `yok_say` bölgeleri ve bu yüzden karşılaştırılmayan metin parçası sayıları (`parca_a`, `parca_b`). |
 
 Alanların tam tanımı: [`sunucu/src/tipler.ts`](../sunucu/src/tipler.ts) (`Rapor`, `Bulgu`, `Fark`, `IsYaniti`).
 

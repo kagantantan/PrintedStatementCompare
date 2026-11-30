@@ -3,7 +3,7 @@
 //
 // Tek tek piksellere değil hücrenin ortalama rengine bakar: kenar yumuşatma gibi çizim gürültüsü fark sayılmaz,
 // eksik bir logo ya da çizgi sayılır.
-import type { GorselBolge } from "./tipler.js";
+import type { GorselBolge, YokSayBolgesi } from "./tipler.js";
 
 /** Karşılaştırma çözünürlüğü: nokta başına piksel. */
 export const OLCEK = 2;
@@ -20,8 +20,19 @@ export interface HucreFarki {
   farkli: number;
 }
 
-/** pa ve pb aynı boyutta (en × boy), RGBA sıralı piksel dizileridir. */
-export function hucreFarki(pa: ArrayLike<number>, pb: ArrayLike<number>, en: number, boy: number): HucreFarki {
+/** Bir nokta (PDF noktası) verilen sayfada yok sayılan bir bölgenin içinde mi? */
+export function yokSayiliyor(bolgeler: YokSayBolgesi[], sayfa: number, x: number, y: number): boolean {
+  for (const b of bolgeler) {
+    if ((b.sayfa === 0 || b.sayfa === sayfa) && x >= b.x && x <= b.x + b.en && y >= b.y && y <= b.y + b.boy) return true;
+  }
+  return false;
+}
+
+/**
+ * pa ve pb aynı boyutta (en × boy), RGBA sıralı piksel dizileridir.
+ * yokSay verilirse merkezi o bölgelere düşen hücreler hiç karşılaştırılmaz.
+ */
+export function hucreFarki(pa: ArrayLike<number>, pb: ArrayLike<number>, en: number, boy: number, yokSay: YokSayBolgesi[] = [], sayfa = 0): HucreFarki {
   const kenar = HUCRE * OLCEK;
   const sutun = Math.ceil(en / kenar);
   const satir = Math.ceil(boy / kenar);
@@ -29,6 +40,7 @@ export function hucreFarki(pa: ArrayLike<number>, pb: ArrayLike<number>, en: num
   let farkli = 0;
   for (let hy = 0; hy < satir; hy++) {
     for (let hx = 0; hx < sutun; hx++) {
+      if (yokSay.length && yokSayiliyor(yokSay, sayfa, (hx + 0.5) * HUCRE, (hy + 0.5) * HUCRE)) continue;
       let ar = 0;
       let ag = 0;
       let ab = 0;

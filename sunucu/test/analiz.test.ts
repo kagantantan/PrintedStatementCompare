@@ -44,6 +44,16 @@ describe("LLM olmadan", () => {
     expect(iletisim[0]!.aciklama).toContain("2 sayfada tekrarlıyor");
   });
 
+  it("not yazıldıysa ama LLM kullanılmıyorsa notun dikkate alınmadığını söyler", async () => {
+    const notlu = await karsilastir(donusum({ not: "Sağ üstte barkod var, ona bakma." }), ayar(), null);
+    expect(notlu.uyarilar.join(" ")).toContain("Yazdığınız not dikkate alınmadı");
+    expect(notlu.uyarilar.join(" ")).toContain("Yok sayılacak bölge çiz");
+    const kapali = await karsilastir(donusum({ not: "barkoda bakma", llm: false }), ayar("http://127.0.0.1:9/v1"), null);
+    expect(kapali.uyarilar.join(" ")).toContain("Yazdığınız not dikkate alınmadı");
+    // Not yoksa uyarı da yok.
+    expect((await karsilastir(donusum(), ayar(), null)).uyarilar.join(" ")).not.toContain("not dikkate alınmadı");
+  });
+
   it("metin katmanı olmayan dosyada uyarır", async () => {
     const r = await karsilastir({ mod: "donusum", a: ornek("ekstre-eski.pdf"), b: { ad: "tarama.png", sayfalar: [{ no: 1, en: 595, boy: 842 }] } }, ayar(), null);
     expect(r.uyarilar.join(" ")).toContain("metin katmanı yok");

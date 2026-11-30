@@ -45,7 +45,8 @@ th{background:#f0f2ee;font-size:12.5px} ul{margin:6px 0 0;padding-left:18px;colo
 <div class="kunye">${rapor.llm.kullanildi ? `Yorumlayan LLM: ${kacis(rapor.llm.model ?? "")}` : kacis(rapor.llm.hata ?? "LLM kullanılmadı.")}</div>
 <div class="hukum"><h2>${kacis(rapor.hukum.metin)}</h2><p>${kacis(rapor.ozet)}</p>
 ${rapor.karsilanmayan.length ? `<strong>Karşılanmayan istekler</strong><ul>${rapor.karsilanmayan.map((k) => `<li>${kacis(k)}</li>`).join("")}</ul>` : ""}
-${rapor.uyarilar.map((u) => `<p><em>${kacis(u)}</em></p>`).join("")}</div>
+${rapor.uyarilar.map((u) => `<p><em>${kacis(u)}</em></p>`).join("")}
+${rapor.yok_sayilan.bolgeler.length ? `<p><strong>${rapor.yok_sayilan.bolgeler.length} bölge karşılaştırmadan çıkarıldı</strong> (${rapor.yok_sayilan.bolgeler.map((b) => `${b.sayfa === 0 ? "her sayfa" : `s. ${b.sayfa}`}: sol ${Math.round(b.x * 0.3528)} mm, üst ${Math.round(b.y * 0.3528)} mm, ${Math.round(b.en * 0.3528)} × ${Math.round(b.boy * 0.3528)} mm`).join("; ")}). ${kacis(tanim.a)} tarafında ${rapor.yok_sayilan.parca_a}, ${kacis(tanim.b)} tarafında ${rapor.yok_sayilan.parca_b} metin parçası karşılaştırılmadı.</p>` : ""}</div>
 ${rapor.bulgular.length ? `<table><thead><tr><th>No</th><th>Önem</th><th>Tür</th><th>Bulgu</th><th>Kaynak</th></tr></thead><tbody>\n${satirlar}\n</tbody></table>` : "<p>Fark bulunamadı.</p>"}
 <p class="kunye">Farkları makine bulur; LLM yalnızca yorumlar ve gruplar. Bu rapor ekstre içeriği taşır: paylaşırken kurum kurallarına uyun.</p>
 </body></html>`;

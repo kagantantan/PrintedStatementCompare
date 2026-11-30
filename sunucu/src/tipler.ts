@@ -100,6 +100,8 @@ export interface Rapor {
   /** Şablon modu: istenip de belgede görülmeyen değişiklikler. */
   karsilanmayan: string[];
   uyarilar: string[];
+  /** Kullanıcının karşılaştırmadan çıkardığı bölgeler; boşsa hiçbir şey yok sayılmamıştır. */
+  yok_sayilan: YokSayilan;
   belgeler: { a: BelgeOzeti; b: BelgeOzeti };
   llm: LlmKullanimi;
   tarih: string;
@@ -115,6 +117,25 @@ export interface BelgeOzeti {
 export interface GorselBolge extends Kutu {
   /** 0..1: bölgedeki hücrelerin ortalama farkı. */
   siddet: number;
+}
+
+/**
+ * Karşılaştırmadan tümüyle çıkarılacak bölge (ör. her ekstrede farklı olan barkod).
+ * Birim PDF noktası, köşe sol üst. sayfa 0 ise bölge her sayfada geçerlidir.
+ */
+export interface YokSayBolgesi {
+  sayfa: number;
+  x: number;
+  y: number;
+  en: number;
+  boy: number;
+}
+
+/** Raporda: hangi bölgeler yok sayıldı ve bu yüzden kaç metin parçası karşılaştırılmadı. */
+export interface YokSayilan {
+  bolgeler: YokSayBolgesi[];
+  parca_a: number;
+  parca_b: number;
 }
 
 export interface KarsilastirIstegi {
@@ -134,6 +155,8 @@ export interface KarsilastirIstegi {
   gorsel_bolgeler?: GorselBolge[];
   /** false verilirse sunucu görüntü farkı hesaplamaz; yalnızca metin karşılaştırılır. */
   gorsel_fark?: boolean;
+  /** Karşılaştırmadan çıkarılacak bölgeler: içlerindeki metin ve görüntü hiç karşılaştırılmaz. LLM gerektirmez. */
+  yok_say?: YokSayBolgesi[];
   /** Görsel girdi açıksa: sayfa görüntüleri (data:image/jpeg;base64,...). */
   goruntuler?: { a: string[]; b: string[] };
 }

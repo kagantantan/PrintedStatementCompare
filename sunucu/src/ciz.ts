@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { bolgeleriBul, hucreFarki, OLCEK } from "./gorsel-fark.js";
-import type { GorselBolge } from "./tipler.js";
+import type { GorselBolge, YokSayBolgesi } from "./tipler.js";
 
 /** Sunucuda en fazla bu kadar sayfanın görüntüsü karşılaştırılır; fazlası için rapor uyarır. */
 export const AZAMI_GORSEL_SAYFA = 60;
@@ -55,7 +55,7 @@ async function belgeAc(veri: Uint8Array) {
 }
 
 /** İki PDF'in ortak sayfalarını çizer ve metinden bağımsız görüntü farkı bölgelerini döner. */
-export async function gorselBolgeler(a: Uint8Array, b: Uint8Array): Promise<GorselSonuc> {
+export async function gorselBolgeler(a: Uint8Array, b: Uint8Array, yokSay: YokSayBolgesi[] = []): Promise<GorselSonuc> {
   const uret = await tuvalYukle();
   if (!uret) return { bolgeler: [], uyari: "Görüntü farkı hesaplanamadı: sunucuda çizim kütüphanesi (@napi-rs/canvas) kurulu değil. Yalnızca metin farkları çıkarıldı." };
   let ba;
@@ -88,7 +88,7 @@ export async function gorselBolgeler(a: Uint8Array, b: Uint8Array): Promise<Gors
       };
       const pa = await ciz(sa);
       const pb = await ciz(sb);
-      bolgeler.push(...bolgeleriBul(hucreFarki(pa, pb, en, boy), no));
+      bolgeler.push(...bolgeleriBul(hucreFarki(pa, pb, en, boy, yokSay, no), no));
       sa.cleanup();
       sb.cleanup();
     }

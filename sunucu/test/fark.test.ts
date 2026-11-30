@@ -136,6 +136,22 @@ describe("fark motoru: kurallar", () => {
     expect(farklar[0]).toMatchObject({ tur: "degisti", kategori: "tutar", onem: "kritik" });
   });
 
+  it("soldaki değeri etiket sanmaz; ayraçsız uzun rakam dizisine numara der, aradaki farkı yazmaz", () => {
+    // Gerçek kullanımda görülen durum (değerler uydurma): tutarın sağında barkod numarası duruyordu ve başlık "Tutar farkı: : 45.678,90 TL" çıkıyordu.
+    const eski = belge([[[28, "Dönem Borcu"], [198, ": 45.678,90 TL"], [420, "9000000001234"]]]);
+    const yeni = belge([[[28, "Dönem Borcu"], [198, ": 45.678,90 TL"], [420, "9000000011233"]]]);
+    const farklar = farkBul(eski, yeni, SEC);
+    expect(farklar).toHaveLength(1);
+    expect(farklar[0]!.etiket).toBeUndefined();
+    expect(farklar[0]!.ayrinti).toBe("numara farklı: “9000000001234” → “9000000011233”");
+    expect(farklar[0]!.ayrinti).not.toContain("fark +");
+    // Etikete benzeyen komşu yine etikettir; gerçek tutarda fark yazılır.
+    const b2 = belge([[[28, "Dönem Borcu"], [198, ": 45.678,09 TL"], [420, "9000000001234"]]]);
+    const tutar = farkBul(eski, b2, SEC);
+    expect(tutar[0]).toMatchObject({ etiket: "Dönem Borcu", kategori: "tutar" });
+    expect(tutar[0]!.ayrinti).toContain("(fark -0,81)");
+  });
+
   it("sayı aynı, yazılışı farklıysa tutar farkı demez", () => {
     const B = belge([
       [[28, "Dönem Borcu"], [198, ": 1,000.00 TL"]],

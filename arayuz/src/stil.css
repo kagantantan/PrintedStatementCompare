@@ -1074,3 +1074,86 @@ details .ic {
     border-bottom: 1px solid var(--cizgi);
   }
 }
+
+/* ---- yok sayılan bölgeler */
+.yok-say-seridi {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--cizgi);
+  background: var(--yuzey-2);
+  font-size: 13px;
+}
+
+.yok-say-seridi .ipucu {
+  color: var(--soluk);
+}
+
+.yok-say-seridi .hata-satiri {
+  color: var(--kritik);
+}
+
+.bolge-cipi {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 2px 10px;
+  border: 1px solid var(--cizgi);
+  border-radius: 13px;
+  background: var(--yuzey);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bolge-cipi label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--soluk);
+  cursor: pointer;
+}
+
+.bolge-cipi button {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--soluk);
+  cursor: pointer;
+}
+
+.bolge-cipi button:hover:not(:disabled) {
+  background: var(--yuzey-2);
+  color: var(--kritik);
+}
+
+.dugme[aria-pressed="true"] {
+  background: var(--murekkep);
+  border-color: var(--murekkep);
+  color: var(--yuzey);
+}
+
+/* Sayfanın beyazı üstünde durur; koyu temada da aynı renkler. */
+.yok-sayilan {
+  position: absolute;
+  border: 1.5px dashed #5b6670;
+  background: repeating-linear-gradient(135deg, rgb(70 80 90 / 22%), rgb(70 80 90 / 22%) 4px, rgb(70 80 90 / 8%) 4px, rgb(70 80 90 / 8%) 8px);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.yok-sayilan.taslak {
+  border-style: solid;
+  border-color: #25608f;
+}
+
+.cizim-katmani {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+  z-index: 5;
+}

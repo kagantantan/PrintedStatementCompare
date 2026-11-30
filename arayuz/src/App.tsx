@@ -1,23 +1,44 @@
-import { useCallback, useEffect, useState } from "react";
-import type { AyarYaniti, Rapor } from "../../sunucu/src/tipler";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { AyarYaniti, YokSayBolgesi } from "../../sunucu/src/tipler";
 import { api } from "./api";
 import { Ayarlar } from "./Ayarlar";
-import type { SayfaFarki, YukluBelge } from "./belge";
 import { Giris } from "./Giris";
+import { karsilastirmaYap, yokSayOku, yokSayYaz, type Karsilastirma } from "./kos";
 import { Sonuc } from "./Sonuc";
 
-export interface Karsilastirma {
-  rapor: Rapor;
-  a: YukluBelge;
-  b: YukluBelge;
-  sayfaFarklari: SayfaFarki[];
-}
+export type { Karsilastirma } from "./kos";
 
 export function App() {
   const [ayar, setAyar] = useState<AyarYaniti | null>(null);
   const [ayarHatasi, setAyarHatasi] = useState("");
   const [ayarAcik, setAyarAcik] = useState(false);
   const [sonuc, setSonuc] = useState<Karsilastirma | null>(null);
+  // Karşılaştırmadan çıkarılacak bölgeler: giriş ve sonuç ekranı paylaşır, tarayıcıda hatırlanır.
+  const [yokSay, setYokSayHam] = useState<YokSayBolgesi[]>(yokSayOku);
+  const [yenidenAdim, setYenidenAdim] = useState("");
+  const [yenidenHata, setYenidenHata] = useState("");
+  const yenidenIptal = useRef<AbortController | null>(null);
+  const setYokSay = useCallback((bolgeler: YokSayBolgesi[]) => {
+    setYokSayHam(bolgeler);
+    yokSayYaz(bolgeler);
+  }, []);
+
+  // Sonuç ekranından, aynı dosyalar ve seçeneklerle, güncel yok sayılan bölgelerle yeniden karşılaştırır.
+  const yenidenKos = async () => {
+    if (!sonuc || !ayar || yenidenAdim) return;
+    const denetci = new AbortController();
+    yenidenIptal.current = denetci;
+    setYenidenHata("");
+    try {
+      const yeni = await karsilastirmaYap({ ...sonuc.girdi, yokSay }, ayar, setYenidenAdim, denetci.signal);
+      if (yeni) setSonuc(yeni);
+    } catch (e) {
+      if (!denetci.signal.aborted) setYenidenHata((e as Error).message);
+    } finally {
+      setYenidenAdim("");
+      yenidenIptal.current = null;
+    }
+  };
 
   const ayarYukle = useCallback(() => {
     api.ayar().then(setAyar, (e: Error) => setAyarHatasi(e.message));
@@ -59,9 +80,23 @@ export function App() {
       {ayar && (
         <>
           <div className="giris" hidden={sonuc !== null}>
-            <Giris ayar={ayar} llmHazir={llmHazir} ayarAc={() => setAyarAcik(true)} sonucGeldi={setSonuc} />
+            <Giris ayar={ayar} llmHazir={llmHazir} ayarAc={() => setAyarAcik(true)} sonucGeldi={setSonuc} yokSay={yokSay} yokSayDegistir={setYokSay} />
           </div>
-          {sonuc && <Sonuc {...sonuc} geri={() => setSonuc(null)} />}
+          {sonuc && (
+            <Sonuc
+              {...sonuc}
+              geri={() => {
+                yenidenIptal.current?.abort();
+                setYenidenHata("");
+                setSonuc(null);
+              }}
+              yokSay={yokSay}
+              yokSayDegistir={setYokSay}
+              yenidenKos={yenidenKos}
+              yenidenAdim={yenidenAdim}
+              yenidenHata={yenidenHata}
+            />
+          )}
           {ayarAcik && (
             <Ayarlar
               ilk={ayar}
